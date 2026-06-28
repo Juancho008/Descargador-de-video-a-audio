@@ -1,0 +1,15 @@
+{
+  "name": "descargador-youtube",
+  "version": "1.0.0",
+  "description": "Descargador de videos y audio de YouTube",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "node scripts/setup.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ffmpeg-static": "^5.2.0",
+    "yt-dlp-wrap": "^2.3.12"
+  }
+}

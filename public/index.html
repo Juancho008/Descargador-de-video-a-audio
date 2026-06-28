@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Descargador YouTube</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">▶</div>
+      <h1>Descargador YouTube</h1>
+      <p class="subtitle">Pega el enlace de YouTube (watch, shorts, youtu.be) y elige video o audio</p>
+    </header>
+
+    <main>
+      <div class="input-group">
+        <input
+          type="url"
+          id="urlInput"
+          placeholder="https://www.youtube.com/watch?v=..."
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button type="button" id="pasteBtn" title="Pegar enlace">Pegar</button>
+      </div>
+
+      <div id="videoPreview" class="video-preview hidden">
+        <img id="thumbnail" alt="">
+        <div class="video-info">
+          <h2 id="videoTitle"></h2>
+          <p id="videoMeta"></p>
+        </div>
+      </div>
+
+      <div class="mode-selector">
+        <label class="mode-option">
+          <input type="radio" name="mode" value="video" checked>
+          <span class="mode-card">
+            <span class="mode-icon">🎬</span>
+            <span class="mode-label">Video (MP4)</span>
+            <span class="mode-desc">Mejor calidad disponible</span>
+          </span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="audio">
+          <span class="mode-card">
+            <span class="mode-icon">🎵</span>
+            <span class="mode-label">Solo audio (MP3)</span>
+            <span class="mode-desc">Extrae el audio del video</span>
+          </span>
+        </label>
+      </div>
+
+      <button type="button" id="downloadBtn" class="download-btn" disabled>
+        Descargar
+      </button>
+
+      <div id="progressArea" class="progress-area hidden">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <p id="progressText">Preparando...</p>
+      </div>
+
+      <div id="message" class="message hidden"></div>
+    </main>
+
+    <footer>
+      <p>Los archivos se guardan en la carpeta <code>downloads</code> del proyecto.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
