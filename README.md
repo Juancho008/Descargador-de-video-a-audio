@@ -2,6 +2,8 @@
 
 Aplicación local para descargar contenido de **YouTube**, **Instagram** y **Facebook** pegando el enlace.
 
+![Captura de la interfaz del Descargador de Redes](assets/screenshot.png)
+
 ## Requisitos
 
 - [Node.js](https://nodejs.org/) (v18 o superior)
