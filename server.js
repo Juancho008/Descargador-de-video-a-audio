@@ -11,8 +11,12 @@ const BIN_DIR = path.join(__dirname, "bin");
 const DOWNLOADS_DIR = path.join(__dirname, "downloads");
 const YT_DLP_PATH = path.join(BIN_DIR, "yt-dlp.exe");
 
+const PLATFORMS = ["youtube", "instagram", "facebook"];
+
 fs.mkdirSync(BIN_DIR, { recursive: true });
-fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
+for (const platform of PLATFORMS) {
+  fs.mkdirSync(path.join(DOWNLOADS_DIR, platform), { recursive: true });
+}
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -22,21 +26,47 @@ let lastDownloadError = null;
 
 function ensureYtDlp() {
   if (!fs.existsSync(YT_DLP_PATH)) {
-    throw new Error(
-      "yt-dlp no está instalado. Ejecuta: npm install"
-    );
+    throw new Error("yt-dlp no está instalado. Ejecuta: npm install");
   }
 }
 
-function baseYtDlpArgs() {
-  return [
+function detectPlatform(url) {
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^(www|m|web|mbasic)\./i, "").toLowerCase();
+
+    if (host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com")) {
+      return "youtube";
+    }
+
+    if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+      return "instagram";
+    }
+
+    if (host === "fb.watch" || host === "facebook.com" || host.endsWith(".facebook.com")) {
+      return "facebook";
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function baseYtDlpArgs(platform) {
+  const args = [
     "--js-runtimes",
     "node",
     "--ffmpeg-location",
     ffmpegPath,
-    "--no-playlist",
     "--no-warnings",
   ];
+
+  if (platform === "youtube") {
+    args.push("--no-playlist");
+  }
+
+  return args;
 }
 
 function runYtDlp(args) {
@@ -65,31 +95,91 @@ function runYtDlp(args) {
   });
 }
 
-function getVideoInfo(url) {
-  return runYtDlp([...baseYtDlpArgs(), "--dump-single-json", url]).then((stdout) => {
-    const info = JSON.parse(stdout);
-    return {
-      title: info.title,
-      duration: info.duration,
-      thumbnail: info.thumbnail,
-      uploader: info.uploader || info.channel,
-    };
-  });
+function getMediaInfo(url, platform) {
+  return runYtDlp([...baseYtDlpArgs(platform), "--dump-single-json", url]).then(
+    (stdout) => {
+      const info = JSON.parse(stdout);
+      const entryCount = info._type === "playlist" ? info.playlist_count : 1;
+
+      return {
+        title: info.title || info.fulltitle || "Contenido",
+        duration: info.duration,
+        thumbnail: info.thumbnail,
+        uploader: info.uploader || info.channel || info.uploader_id,
+        entryCount,
+      };
+    }
+  );
+}
+
+function getFormatArgs(platform, mode) {
+  if (platform === "youtube") {
+    if (mode === "audio") {
+      return ["-x", "--audio-format", "mp3", "--audio-quality", "0"];
+    }
+    return [
+      "-f",
+      "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best",
+      "--merge-output-format",
+      "mp4",
+    ];
+  }
+
+  if (mode === "video") {
+    return ["-f", "bestvideo+bestaudio/best[ext=mp4]/best"];
+  }
+
+  if (mode === "photo") {
+    return [
+      "-f",
+      "best[ext=jpg]/best[ext=jpeg]/best[ext=webp]/best[ext=png]/best",
+    ];
+  }
+
+  return ["-f", "best"];
+}
+
+function getOutputTemplate(platform) {
+  const folder = path.join(DOWNLOADS_DIR, platform);
+
+  if (platform === "youtube") {
+    return path.join(folder, "%(title)s.%(ext)s");
+  }
+
+  return path.join(folder, "%(uploader|creator)s_%(id)s_%(playlist_index|0)02d.%(ext)s");
+}
+
+function resolvePlatform(url, requestedPlatform) {
+  const detected = detectPlatform(url);
+
+  if (!detected) {
+    throw new Error("Enlace no reconocido. Usa un enlace válido de YouTube, Instagram o Facebook.");
+  }
+
+  if (requestedPlatform && requestedPlatform !== detected) {
+    throw new Error(
+      `Este enlace es de ${detected}. Cambia a la pestaña ${detected.charAt(0).toUpperCase() + detected.slice(1)}.`
+    );
+  }
+
+  return detected;
 }
 
 app.get("/api/info", async (req, res) => {
   try {
     ensureYtDlp();
-    const url = req.query.url;
+    const { url, platform: requestedPlatform } = req.query;
+
     if (!url) {
-      return res.status(400).json({ error: "Falta la URL del video." });
+      return res.status(400).json({ error: "Falta la URL." });
     }
 
-    const info = await getVideoInfo(url);
+    const platform = resolvePlatform(url, requestedPlatform);
+    const info = await getMediaInfo(url, platform);
     res.json(info);
   } catch (err) {
     res.status(500).json({
-      error: err.message || "No se pudo obtener información del video.",
+      error: err.message || "No se pudo obtener información del contenido.",
     });
   }
 });
@@ -97,14 +187,21 @@ app.get("/api/info", async (req, res) => {
 app.post("/api/download", (req, res) => {
   try {
     ensureYtDlp();
-    const { url, mode } = req.body;
+    const { url, mode, platform: requestedPlatform } = req.body;
 
     if (!url) {
-      return res.status(400).json({ error: "Pega un enlace de YouTube." });
+      return res.status(400).json({ error: "Pega un enlace válido." });
     }
 
-    if (!["video", "audio"].includes(mode)) {
-      return res.status(400).json({ error: "Modo inválido. Usa video o audio." });
+    const platform = resolvePlatform(url, requestedPlatform);
+    const validModes = {
+      youtube: ["video", "audio"],
+      instagram: ["auto", "video", "photo"],
+      facebook: ["auto", "video", "photo"],
+    };
+
+    if (!validModes[platform].includes(mode)) {
+      return res.status(400).json({ error: "Modo de descarga inválido." });
     }
 
     if (activeDownload) {
@@ -114,35 +211,17 @@ app.post("/api/download", (req, res) => {
     lastDownloadError = null;
     res.json({ ok: true, message: "Descarga iniciada." });
 
-    const outputTemplate = path.join(DOWNLOADS_DIR, "%(title)s.%(ext)s");
-
     const args = [
-      ...baseYtDlpArgs(),
+      ...baseYtDlpArgs(platform),
       "--newline",
       "--progress",
       "-o",
-      outputTemplate,
+      getOutputTemplate(platform),
       "--print",
       "after_move:filepath",
+      ...getFormatArgs(platform, mode),
       url,
     ];
-
-    if (mode === "audio") {
-      args.push(
-        "-x",
-        "--audio-format",
-        "mp3",
-        "--audio-quality",
-        "0"
-      );
-    } else {
-      args.push(
-        "-f",
-        "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best",
-        "--merge-output-format",
-        "mp4"
-      );
-    }
 
     const proc = spawn(YT_DLP_PATH, args, { windowsHide: true });
     activeDownload = proc;
@@ -160,12 +239,14 @@ app.post("/api/download", (req, res) => {
 
     proc.on("close", (code) => {
       activeDownload = null;
-      lastDownloadError = code !== 0 ? (stderr || stdout).trim().split("\n").pop() : null;
+      lastDownloadError =
+        code !== 0 ? (stderr || stdout).trim().split("\n").pop() : null;
+
       if (code !== 0) {
         console.error("Error en descarga:", stderr || stdout);
       } else {
-        const filePath = stdout.trim().split("\n").pop();
-        console.log("Descarga completada:", filePath);
+        const files = stdout.trim().split("\n").filter(Boolean);
+        console.log("Descarga completada:", files.join(", "));
       }
     });
   } catch (err) {
@@ -234,8 +315,9 @@ app.get("/api/progress", (req, res) => {
 
 app.listen(PORT, () => {
   console.log("");
-  console.log("  Descargador de YouTube");
-  console.log("  -----------------------");
+  console.log("  Descargador de Redes");
+  console.log("  --------------------");
+  console.log("  YouTube · Instagram · Facebook");
   console.log(`  Abre en tu navegador: http://localhost:${PORT}`);
   console.log(`  Archivos guardados en: ${DOWNLOADS_DIR}`);
   console.log("");

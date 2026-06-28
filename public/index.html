@@ -3,16 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Descargador YouTube</title>
+  <title>Descargador de Redes</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="logo">▶</div>
-      <h1>Descargador YouTube</h1>
-      <p class="subtitle">Pega el enlace de YouTube (watch, shorts, youtu.be) y elige video o audio</p>
+      <div id="logo" class="logo">▶</div>
+      <h1 id="appTitle">Descargador de Redes</h1>
+      <p id="subtitle" class="subtitle">Pega el enlace y descarga video, audio o fotos</p>
     </header>
+
+    <nav class="platform-tabs" id="platformTabs">
+      <button type="button" class="tab active" data-platform="youtube">YouTube</button>
+      <button type="button" class="tab" data-platform="instagram">Instagram</button>
+      <button type="button" class="tab" data-platform="facebook">Facebook</button>
+    </nav>
 
     <main>
       <div class="input-group">
@@ -34,24 +40,7 @@
         </div>
       </div>
 
-      <div class="mode-selector">
-        <label class="mode-option">
-          <input type="radio" name="mode" value="video" checked>
-          <span class="mode-card">
-            <span class="mode-icon">🎬</span>
-            <span class="mode-label">Video (MP4)</span>
-            <span class="mode-desc">Mejor calidad disponible</span>
-          </span>
-        </label>
-        <label class="mode-option">
-          <input type="radio" name="mode" value="audio">
-          <span class="mode-card">
-            <span class="mode-icon">🎵</span>
-            <span class="mode-label">Solo audio (MP3)</span>
-            <span class="mode-desc">Extrae el audio del video</span>
-          </span>
-        </label>
-      </div>
+      <div id="modeSelector" class="mode-selector"></div>
 
       <button type="button" id="downloadBtn" class="download-btn" disabled>
         Descargar
@@ -68,7 +57,7 @@
     </main>
 
     <footer>
-      <p>Los archivos se guardan en la carpeta <code>downloads</code> del proyecto.</p>
+      <p>Los archivos se guardan en <code>downloads/youtube</code>, <code>downloads/instagram</code> o <code>downloads/facebook</code>.</p>
     </footer>
   </div>
 

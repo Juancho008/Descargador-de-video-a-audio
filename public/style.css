@@ -67,6 +67,37 @@ h1 {
   font-size: 0.95rem;
 }
 
+.platform-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  padding: 12px 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.tab.active {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 main {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -128,6 +159,10 @@ main {
   object-fit: cover;
   border-radius: 6px;
   flex-shrink: 0;
+}
+
+.video-preview img.hidden {
+  display: none;
 }
 
 .video-info h2 {
@@ -282,4 +317,14 @@ footer code {
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.78rem;
+}
+
+@media (max-width: 520px) {
+  .mode-selector {
+    grid-template-columns: 1fr !important;
+  }
+
+  .platform-tabs {
+    grid-template-columns: 1fr;
+  }
 }

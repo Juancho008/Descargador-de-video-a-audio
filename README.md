@@ -1,6 +1,6 @@
-# Descargador de YouTube
+# Descargador de Redes
 
-Aplicación local para descargar **video (MP4)** o **solo audio (MP3)** de YouTube pegando el enlace.
+Aplicación local para descargar contenido de **YouTube**, **Instagram** y **Facebook** pegando el enlace.
 
 ## Requisitos
 
@@ -10,11 +10,31 @@ Aplicación local para descargar **video (MP4)** o **solo audio (MP3)** de YouTu
 
 1. Haz doble clic en **`iniciar.bat`**
 2. Se abrirá el navegador automáticamente
-3. Pega el enlace de YouTube
-4. Elige **Video** o **Solo audio**
-5. Pulsa **Descargar**
+3. Elige la pestaña: **YouTube**, **Instagram** o **Facebook**
+4. Pega el enlace
+5. Elige el tipo de descarga y pulsa **Descargar**
 
-Los archivos se guardan en la carpeta `downloads`.
+Los archivos se guardan en:
+
+- `downloads/youtube`
+- `downloads/instagram`
+- `downloads/facebook`
+
+## Plataformas soportadas
+
+### YouTube
+- Video (MP4) o solo audio (MP3)
+- Enlaces: watch, shorts, youtu.be
+
+### Instagram
+- Reels, posts, fotos y carruseles
+- Modos: automático, solo video o solo foto
+- Enlaces: `/p/`, `/reel/`, `/reels/`, `/tv/`
+
+### Facebook
+- Videos y fotos públicas
+- Modos: automático, solo video o solo foto
+- Enlaces: `/videos/`, `fb.watch`, `/photo/`, `/share/`
 
 ## Uso manual
 
@@ -27,6 +47,6 @@ Luego abre: http://localhost:3847
 
 ## Notas
 
-- Solo descarga un video a la vez (no listas de reproducción completas).
-- La primera vez instala `yt-dlp` y `ffmpeg` automáticamente.
+- El contenido debe ser **público** o accesible sin iniciar sesión.
+- Los carruseles de Instagram descargan todas las fotos/videos del post.
 - Usa el contenido de forma responsable y respeta los derechos de autor.
